@@ -1,0 +1,27 @@
+pkgbase = asus-proart-px13-compat
+	pkgdesc = ASUS ProArt PX13 HN7306EA ALSA routing and optional mic, display and power configurations
+	pkgver = 1.1.0
+	pkgrel = 1
+	url = https://github.com/kazuma-desu/asus-proart-px13-linux
+	arch = any
+	license = CC0-1.0
+	depends = alsa-lib>=1.2.16.1
+	depends = alsa-ucm-conf>=1.2.16.1
+	conflicts = asus-proart-px13-quirks
+	conflicts = asus-proart-px13-ucm
+	source = asus-proart-px13-compat-1.1.0-PX13.conf::https://raw.githubusercontent.com/kazuma-desu/asus-proart-px13-linux/v1.1.0/ucm/PX13.conf
+	source = asus-proart-px13-compat-1.1.0-Speaker.conf::https://raw.githubusercontent.com/kazuma-desu/asus-proart-px13-linux/v1.1.0/ucm/Speaker.conf
+	source = asus-proart-px13-compat-1.1.0-LICENSE::https://raw.githubusercontent.com/kazuma-desu/asus-proart-px13-linux/v1.1.0/LICENSE
+	source = asus-proart-px13-compat-1.1.0-MIGRATION.md::https://raw.githubusercontent.com/kazuma-desu/asus-proart-px13-linux/v1.1.0/MIGRATION.md
+	source = asus-proart-px13-compat-1.1.0-60-px13-mic.conf::https://raw.githubusercontent.com/kazuma-desu/asus-proart-px13-linux/v1.1.0/examples/60-px13-mic.conf
+	source = asus-proart-px13-compat-1.1.0-amdgpu-psr.conf::https://raw.githubusercontent.com/kazuma-desu/asus-proart-px13-linux/v1.1.0/examples/amdgpu-psr.conf
+	source = asus-proart-px13-compat-1.1.0-rt721-sdw-no-autosuspend.rules::https://raw.githubusercontent.com/kazuma-desu/asus-proart-px13-linux/v1.1.0/examples/rt721-sdw-no-autosuspend.rules
+	sha256sums = 73c42545dd0011e96911e1bb04d1cc25cfe1f9c2dfcaef929970f280b19e4e9f
+	sha256sums = a0d26bc7bf2bb48dd8c3a4a376cf7c4f81c0a8e3dbf4ba11e98a6bd53c6f6043
+	sha256sums = 95118368f77f38cdb259a92836da907e23db28b552082d8e80b90bf02350c2b0
+	sha256sums = d50299d4ff739994ccd30f8e4cebc3ea2dbe40262944de7436c3f98830fda67d
+	sha256sums = b110e1bada64a2ff7616775d9029cd816a48219e12a55f921499c3d0b899f7ac
+	sha256sums = 51ce02e14d6d52df99c02b94d0b7888876db0a4b035bf942f02453e74378a8e5
+	sha256sums = aa36adef4d19feb795c68324276896bc710767b80820957d76f75911d151e755
+
+pkgname = asus-proart-px13-compat

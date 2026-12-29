@@ -33,9 +33,26 @@ Look for `amd-soundwire`, `SmartAmp` playback device 2 and `acp-dmic-codec`
 capture device 4. If the card or PCMs are missing, investigate kernel and
 firmware support first. This package can't create them.
 
-On Arch-based systems use the `asus-proart-px13-compat` recipe, inspect its
-PKGBUILD and checksums, build as a regular user with `makepkg`, and review the
-transaction before installing the resulting package with pacman. Keep a copy
+## Build on Arch or CachyOS
+
+No AUR account is needed. The [Arch recipe](packaging/arch/PKGBUILD) is on
+`main`, not in the original `v1.1.0` source tag. It downloads the tagged
+files and checks their SHA-256 digests. With Git and `base-devel` installed:
+
+```sh
+git clone --depth 1 https://github.com/kazuma-desu/asus-proart-px13-linux.git
+cd asus-proart-px13-linux/packaging/arch
+```
+
+Review `PKGBUILD` and the [migration notes](MIGRATION.md) before building.
+As a regular user, run:
+
+```sh
+makepkg --check --cleanbuild
+```
+
+Review the transaction before installing the resulting `asus-proart-px13-compat`
+package with pacman. Keep a copy
 of any previous package and overrides. The recipe conflicts with
 `asus-proart-px13-quirks` and `asus-proart-px13-ucm`: replacing either
 also removes its unrelated settings. Review those separately before proceeding.
@@ -78,4 +95,5 @@ read-only controls. It checks both names, missing speaker controls and a
 broken merge point. It does not run sequences or play audio. The second
 compares package paths, modes, metadata and bytes with this tree.
 
-CC0-1.0. No kernel, firmware or thermal overrides are included.
+CC0-1.0 for the project; the [Arch packaging](packaging/arch/LICENSE) is
+0BSD. No kernel, firmware or thermal overrides are included.
