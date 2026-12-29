@@ -5,7 +5,27 @@ shfmt = "3.15.0"
 
 [tasks.lint]
 description = "Check shell scripts and GitHub workflows"
-run = ["shellcheck tests/*.sh", "actionlint", "shfmt -ln bash -i 4 -d tests/*.sh"]
+run = ["shellcheck tests/*.sh scripts/*.sh", "actionlint", "shfmt -ln bash -i 4 -d tests/*.sh scripts/*.sh"]
+
+[tasks.doctor]
+description = "Print the complete read-only PX13 report"
+run = "bash scripts/doctor.sh"
+
+[tasks."doctor:audio"]
+description = "Check SoundWire attachment and PipeWire routing"
+run = "bash scripts/doctor.sh audio"
+
+[tasks."doctor:battery"]
+description = "Read reported battery capacity, discharge and power policy"
+run = "bash scripts/doctor.sh battery"
+
+[tasks."doctor:display"]
+description = "Inspect the internal panel and AMDGPU mask"
+run = "bash scripts/doctor.sh display"
+
+[tasks."doctor:suspend"]
+description = "Read sleep mode, lid policy and recent event counts"
+run = "bash scripts/doctor.sh suspend"
 
 [tasks.test]
 description = "Build and test the checkout without audio hardware"

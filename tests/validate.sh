@@ -4,7 +4,7 @@ set -euo pipefail
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 root=$(dirname -- "$here")
 usage() {
-    printf 'usage: bash tests/validate.sh ucm [UCM_ROOT]\n       bash tests/validate.sh archive PACKAGE\n' >&2
+    printf 'usage: bash tests/validate.sh {ucm|stock} [UCM_ROOT]\n       bash tests/validate.sh archive PACKAGE\n' >&2
     exit 2
 }
 [[ $# -ge 1 ]] || usage
@@ -13,7 +13,7 @@ archive)
     [[ $# == 2 ]] || usage
     exec bash "$here/archive.sh" "$2"
     ;;
-ucm)
+ucm | stock)
     [[ $# -le 2 ]] || usage
     ;;
 *) usage ;;
@@ -38,6 +38,16 @@ else
         cp -a -- "$file" "$stage/$rel"
     done
 fi
+# shellcheck disable=SC2046
+gcc -std=c11 -Wall -Wextra -Werror -rdynamic "$here/ucm-query.c" \
+    $(pkg-config --cflags --libs alsa) -ldl -o "$tmp/ucm-query"
+"$tmp/ucm-query" --guard-selftest
+card=${PX13_TEST_CARD:-hw:amdsoundwire}
+if [[ $1 == stock ]]; then
+    ALSA_CONFIG_UCM2="$stage" ALSA_CONFIG_UCM="$tmp/no-legacy-ucm" \
+        "$tmp/ucm-query" "$card" --stock
+    exit 0
+fi
 # Exclude stale model overrides even from explicitly supplied candidate roots.
 conf=conf.d/amd-soundwire
 ea=ASUSTeKCOMPUTERINC.-ProArtPX13HN7306EA-1.0-HN7306EA.conf
@@ -60,11 +70,6 @@ if grep -En '^[^#]*(PlaybackMixer|MixerElem|[Rr]emap|Channel Playback|Speaker Pl
     "$stage/sof-soundwire/px13-hn7306ea.conf"; then
     echo 'unsupported mixer/remap/channel or legacy control in candidate' >&2; exit 1
 fi
-# shellcheck disable=SC2046
-gcc -std=c11 -Wall -Wextra -Werror -rdynamic "$here/ucm-query.c" \
-    $(pkg-config --cflags --libs alsa) -ldl -o "$tmp/ucm-query"
-"$tmp/ucm-query" --guard-selftest
-card=${PX13_TEST_CARD:-hw:amdsoundwire}
 run_query() {
     local name=$1 alias=$2 branch=$3 rc=0
     ALSA_CONFIG_UCM2="$stage" ALSA_CONFIG_UCM="$tmp/no-legacy-ucm" \

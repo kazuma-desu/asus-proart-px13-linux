@@ -7,6 +7,7 @@ if (($# > 1)) || [[ $# == 1 && $1 != --release ]]; then
 fi
 cd "$(dirname "$0")/.."
 root=$PWD
+bash tests/doctor.sh
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 

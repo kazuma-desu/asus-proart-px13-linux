@@ -235,16 +235,19 @@ int main(int argc, char **argv)
 		printf("PASS: guard denied=%d (ioctl mutation classes, exec, PCM)\n", denied);
 		return denied == 12 ? 0 : 1;
 	}
-	if (argc != 4 || !getenv("ALSA_CONFIG_UCM2")) {
-		fprintf(stderr, "usage: ALSA_CONFIG_UCM2=STAGED ucm-query CARD EA|EAC real|missing\n");
+	int stock = argc == 3 && !strcmp(argv[2], "--stock");
+	if ((!stock && argc != 4) || !getenv("ALSA_CONFIG_UCM2")) {
+		fprintf(stderr, "usage: ALSA_CONFIG_UCM2=STAGED ucm-query CARD {--stock|EA|EAC real|missing}\n");
 		return 2;
 	}
-	if (strcmp(argv[2], "EA") && strcmp(argv[2], "EAC"))
-		return 2;
-	model = !strcmp(argv[2], "EA") ?
-		"ASUSTeKCOMPUTERINC.-ProArtPX13HN7306EA-1.0-HN7306EA" :
-		"ASUSTeKCOMPUTERINC.-ProArtPX13HN7306EAC-1.0-HN7306EAC";
-	missing = !strcmp(argv[3], "missing");
+	if (!stock) {
+		if (strcmp(argv[2], "EA") && strcmp(argv[2], "EAC"))
+			return 2;
+		model = !strcmp(argv[2], "EA") ?
+			"ASUSTeKCOMPUTERINC.-ProArtPX13HN7306EA-1.0-HN7306EA" :
+			"ASUSTeKCOMPUTERINC.-ProArtPX13HN7306EAC-1.0-HN7306EAC";
+		missing = !strcmp(argv[3], "missing");
+	}
 	if (guard()) {
 		perror("seccomp guard");
 		return 2;
@@ -262,6 +265,12 @@ int main(int argc, char **argv)
 		bad |= value(mgr, "=PlaybackPCM/Speaker/HiFi", ",2", 1);
 		bad |= value(mgr, "=CapturePCM/Mic/HiFi", ",4", 1);
 		bad |= value(mgr, "=PlaybackPriority/Speaker/HiFi", "100", 0);
+		/* Native profiles may intentionally provide their own hardware mixer. */
+		if (stock) {
+			bad |= snd_use_case_mgr_close(mgr) < 0;
+			printf("stock guard_denied=%d\n", denied);
+			return denied ? 4 : bad ? 1 : 0;
+		}
 		const char *mixer = NULL;
 		rc = snd_use_case_get(mgr, "PlaybackMixerElem/Speaker/HiFi", &mixer);
 		if (rc != -ENOENT) {

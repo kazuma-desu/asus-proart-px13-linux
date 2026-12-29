@@ -33,13 +33,17 @@ test EA). `power/control=on` and a mask of `16` describe policy, not success.
 
 1. Verify panel brightness, keyboard, Wi-Fi, a quiet left/right sample and a
    short spoken mic test while awake. Disconnect external displays for the
-   initial run. Confirm the lid action is actually configured to suspend.
-2. On AC, close the lid, wait 60 seconds, then open it once. Use a separate
-   clock to time the first visible image and responsive unlock screen. Do not
-   count a screen blank as a suspend.
+   initial run. Check `mise run doctor:suspend` for the three logind policies.
+   A desktop may take over lid handling. Verify actual entries in the journal.
+2. For comparable AC and battery tests use the desktop's **Suspend** command
+   with the lid open. Wait 60 seconds and wake with the same supported input.
+   Separately test closing and reopening the lid where lid suspend is enabled.
+   If external power or dock policy is `ignore`, a blank screen on closure may
+   be display-only. Do not count that as sleep. Time the first visible image
+   and responsive unlock screen with a separate clock.
 3. Take the second snapshot. Require exactly one additional successful
    suspend, no added failures, a usable internal display within 15 seconds
-   of opening, and the same working devices as before. This is a project
+   of the wake request, and the same working devices as before. This is a project
    test threshold, not a firmware specification. Mark missing evidence or
    no suspend entry as inconclusive. Record a display failure even if the
    OS resumed. If already available, an external display or existing remote
@@ -52,7 +56,26 @@ test EA). `power/control=on` and a mask of `16` describe policy, not success.
    after reboot if retained) for suspend entry/exit, AMDGPU and SoundWire
    errors. Redact identifiers before sharing. Revert only the last change.
 
+For a battery-only black screen, compare the lid-open Suspend control and
+lid-close test **on battery**, undocked. Note when you open the lid and
+when you try a second wake input. If the machine is already reachable while
+black, check `mise run doctor:suspend` and `mise run doctor:display` before
+changing anything. Did the lid read open? Did resume occur before or only
+after that second input? A responsive OS with a dark panel points to a
+different investigation than a missing lid wake. `logind` counts are bounded
+to the last 100 matching messages per boot, not paired events. A UPower
+request alone doesn't explain why the machine slept. An abrupt end to a
+journal is inconclusive; never infer a specific driver fault from it.
+
 ## Battery: distinguish awake idle from suspend drain
+
+Run `mise run doctor:battery` on AC, after unplugging, and after reconnecting.
+Check the power source, active profile, platform and CPU0 EPP separately.
+[BatteryAware](https://upower.pages.freedesktop.org/power-profiles-daemon/gdbus-org.freedesktop.UPower.PowerProfiles.html)
+means the daemon tracks power-source changes, not that it must leave performance
+mode. Check `powerprofilesctl list-holds` before attributing a choice to an app.
+Treat a zero kernel cycle counter and UPower `N/A` as unknown. Full/design
+is a reported estimate, not an independent capacity measurement.
 
 Only proceed to longer sleep after short resumes work. Use the same starting
 charge range (for example 70–80%), unplug AC and USB power, confirm
@@ -62,7 +85,7 @@ same battery and measurement units throughout.
 - **Awake idle:** keep the screen on at fixed brightness with no playback,
   downloads or foreground work for 30 minutes. Verify the suspend counters
   did not change. Record any automatic dimming or workload as a confounder.
-- **Suspended:** record a snapshot immediately before closing the lid. Wait
+- **Suspended:** record a snapshot immediately before the verified sleep trigger. Wait
   two hours, wake once and record the next snapshot promptly. Check for one
   successful suspend and no intervening wakes in the journal. This measures
   the whole interval including transition overhead, not pure sleep power.
