@@ -4,6 +4,10 @@ For the **HN7306EA (Strix Halo)** with two TAS2783 SoundWire amps, an RT721
 headset codec and an ACP digital microphone. This is a community workaround,
 not an ASUS driver. [Read the troubleshooting story](ARTICLE.md).
 
+[Kernel and ALSA matrix](docs/compatibility.md) ·
+[Suspend and battery protocol](docs/power-tests.md) ·
+[Release checks](#release-checks)
+
 | Component | Installed by `asus-proart-px13-compat` 1.1.0 | Evidence |
 | --- | --- | --- |
 | [ALSA routing](ucm/) | Active for the two card names below | Speakers audible on EA |
@@ -84,6 +88,28 @@ This override relies on ALSA's `codec_default` merge point, not a stable API.
 
 ## Tests
 
+Mise is **optional**. The runtime package has no mise dependency. To use the
+developer tasks on Linux x86-64, review `mise.toml` and `mise.lock` before
+trusting the checkout. From the repository root:
+
+```sh
+mise trust
+mise install --locked
+mise tasks
+mise run ci
+```
+
+| Task | Purpose |
+| --- | --- |
+| `mise run lint` | ShellCheck, actionlint and shfmt using locked tools |
+| `mise run test` | Local checkout build and portable tests |
+| `mise run ci` | Lint and test together |
+| `mise run test:hardware` | Read-only staged ALSA tests on a PX13 |
+| `mise run check:metadata` | Compare `.SRCINFO` with `makepkg --printsrcinfo` |
+| `mise run build` | Build the recipe from tagged sources in `packaging/arch` without installing |
+| `mise run upstream` | Compare [upstream ALSA files](docs/compatibility.md#when-to-retire-the-overlay) with the reviewed baseline |
+| `mise run release:check` | Verify remote sources and source/binary packages; requires `namcap` |
+
 On Arch with `base-devel`, `alsa-lib`, `alsa-ucm-conf`, `pipewire` and `jq`,
 run `bash tests/ci.sh` as an unprivileged user from the source tree. Review
 the PKGBUILD first: the test builds it in a temporary directory. It checks
@@ -91,7 +117,8 @@ the speaker switch pairs with libasound, parses the PipeWire mic filter,
 exercises the guard, checks `.SRCINFO` and source hashes, then verifies the
 built archive. It uses checkout files rather than downloading a release.
 
-GitHub Actions runs this suite on pull requests and pushes to `main`.
+GitHub Actions runs mise lint and the portable suite on pull requests and
+pushes to `main`. The package build runs as an unprivileged user in Arch.
 It does not access a sound card, install the built package or test wake behavior.
 
 On the actual PX13, with GCC, pkg-config, Python 3, pacman and ALSA development
@@ -106,6 +133,29 @@ The first test stages distribution UCM files and queries real libasound with
 read-only controls. It checks both names, missing speaker controls and a
 broken merge point. It does not run sequences or play audio. The second
 compares package paths, modes, metadata and bytes with this tree.
+
+## Release checks
+
+1. Update `pkgver`, `pkgrel`, source hashes and `.SRCINFO` together. Keep
+   the Arch recipe, metadata and packaging license under `packaging/arch/`.
+   Run `mise run ci` before tagging. This uses local files so a new tag
+   doesn't need to exist yet.
+2. After pushing a `v<version>` tag, CI automatically requires the tag to
+   match `pkgver`, downloads the actual tagged inputs into an empty cache,
+   checks their hashes, builds and compares the installed payload with the
+   checkout, runs `namcap` and inspects `makepkg --source` contents.
+   Review warnings even if no errors were found. `namcap` 3.6.0 flags both
+   ALSA dependencies as potentially unused for this data-only package.
+   Keep the tested parser floor and the UCM data that the wrapper includes.
+3. For a rehearsal, use **Actions → CI → Run workflow** on `main` or run
+   `RELEASE_TAG=v1.1.0 mise run release:check` for the current release.
+   Without a tag override the manual check uses the recipe's `pkgver`.
+   `bash tests/ci.sh --release` is equivalent. A release check requires
+   network access and a published source tag. Keep existing tags immutable.
+4. Before any future AUR submission, review the diff and the public maintainer
+   identity. Only the contents of `packaging/arch/` belong in the AUR Git
+   repository, never build outputs. **No workflow publishes or installs
+   the package.** A passing build is not evidence of physical hardware support.
 
 CC0-1.0 for the project; the [Arch packaging](packaging/arch/LICENSE) is
 0BSD. No kernel, firmware or thermal overrides are included.

@@ -3,7 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -21,15 +23,30 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Lint shell scripts
-        run: shellcheck tests/*.sh
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          version: '2026.12.21'
+          cache: false
+          install_args: --locked
+      - run: mise run lint
       - name: Test as an unprivileged Arch user
+        env:
+          RELEASE_CHECK: ${{ github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
         run: |
-          docker run --rm -v "$PWD:/source:ro" \
+          docker run --rm -v "$PWD:/source:ro" -e RELEASE_CHECK -e GITHUB_REF_TYPE -e GITHUB_REF_NAME \
             archlinux:base-devel@sha256:b24d40a3edadc14246e3a45f250e92e4f3b64a2ba56d0ba9af91e22e3f5f9dd8 \
             bash -euc '
-              pacman -Syu --noconfirm --needed alsa-lib alsa-ucm-conf pipewire jq
+              args=()
+              extra=()
+              if [[ $RELEASE_CHECK == true ]]; then
+                args=(--release)
+                extra=(namcap)
+                if [[ $GITHUB_REF_TYPE == tag ]]; then
+                  export RELEASE_TAG="$GITHUB_REF_NAME"
+                fi
+              fi
+              pacman -Syu --noconfirm --needed alsa-lib alsa-ucm-conf pipewire jq "${extra[@]}"
               useradd -m builder
               cd /source
-              runuser -u builder -- bash tests/ci.sh
+              runuser -u builder -- bash tests/ci.sh "${args[@]}"
             '

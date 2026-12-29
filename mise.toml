@@ -1,0 +1,38 @@
+[tools]
+actionlint = "1.7.12"
+shellcheck = "0.11.0"
+shfmt = "3.15.0"
+
+[tasks.lint]
+description = "Check shell scripts and GitHub workflows"
+run = ["shellcheck tests/*.sh", "actionlint", "shfmt -ln bash -i 4 -d tests/*.sh"]
+
+[tasks.test]
+description = "Build and test the checkout without audio hardware"
+run = "bash tests/ci.sh"
+
+[tasks."test:hardware"]
+description = "Query staged UCM on a PX13 without selecting profiles"
+run = "bash tests/validate.sh ucm"
+
+[tasks.build]
+description = "Build the tagged Arch package without installing it"
+dir = "packaging/arch"
+run = "makepkg --check --cleanbuild"
+
+[tasks."check:metadata"]
+description = "Compare the committed .SRCINFO with makepkg"
+dir = "packaging/arch"
+run = "bash -o pipefail -c 'makepkg --printsrcinfo | diff -u .SRCINFO -'"
+
+[tasks.upstream]
+description = "Check the reviewed ALSA routing files for changes"
+run = "bash tests/upstream.sh"
+
+[tasks.ci]
+description = "Run portable checks on Arch"
+depends = ["lint", "test"]
+
+[tasks."release:check"]
+description = "Verify tagged downloads, package contents and AUR readiness"
+run = "bash tests/ci.sh --release"

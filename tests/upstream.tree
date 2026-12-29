@@ -1,0 +1,5 @@
+100644 blob 92428b5ac478bec35826e247f98ade824eaff828	ucm2/codecs/tas2783/init.conf
+100644 blob 8cf5d2bc2762b1ca1d93f71a5eb02be8268ab201	ucm2/sof-soundwire/HiFi.conf
+100644 blob ebdc302b089e7ede10da5df5aab45095766fd530	ucm2/sof-soundwire/acp-dmic.conf
+100644 blob 094a83746b8db840ff476c86fd78936fe9618085	ucm2/sof-soundwire/sof-soundwire.conf
+100644 blob bfe881d20890f43aee403b66c3e3c2c53eb9e019	ucm2/sof-soundwire/tas2783.conf

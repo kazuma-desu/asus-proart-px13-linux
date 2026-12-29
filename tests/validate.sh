@@ -3,7 +3,10 @@
 set -euo pipefail
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 root=$(dirname -- "$here")
-usage() { printf 'usage: bash tests/validate.sh ucm [UCM_ROOT]\n       bash tests/validate.sh archive PACKAGE\n' >&2; exit 2; }
+usage() {
+    printf 'usage: bash tests/validate.sh ucm [UCM_ROOT]\n       bash tests/validate.sh archive PACKAGE\n' >&2
+    exit 2
+}
 [[ $# -ge 1 ]] || usage
 case $1 in
 archive)
@@ -20,7 +23,10 @@ trap 'rm -rf -- "$tmp"' EXIT
 stage=$tmp/ucm2
 mkdir -p "$stage"
 if [[ $# == 2 ]]; then
-    [[ -f $2/ucm.conf ]] || { echo 'UCM_ROOT must contain ucm.conf' >&2; exit 2; }
+    [[ -f $2/ucm.conf ]] || {
+        echo 'UCM_ROOT must contain ucm.conf' >&2
+        exit 2
+    }
     cp -a -- "$2/." "$stage/"
 else
     # Package-owned upstream files only: excludes every old quirks-owned file.
@@ -39,7 +45,10 @@ eac=ASUSTeKCOMPUTERINC.-ProArtPX13HN7306EAC-1.0-HN7306EAC.conf
 rm -f -- "$stage/$conf/$ea" "$stage/$conf/$eac"
 mkdir -p "$stage/$conf" "$stage/sof-soundwire"
 for source in PX13.conf Speaker.conf; do
-    [[ -f $root/ucm/$source ]] || { echo "candidate missing: ucm/$source" >&2; exit 2; }
+    [[ -f $root/ucm/$source ]] || {
+        echo "candidate missing: ucm/$source" >&2
+        exit 2
+    }
 done
 cp -- "$root/ucm/PX13.conf" "$stage/$conf/$eac"
 ln -s -- "$eac" "$stage/$conf/$ea"
@@ -79,7 +88,11 @@ python3 "$here/remove-anchor.py" "$stage/sof-soundwire/sof-soundwire.conf"
 anchor_rc=0
 run_query missing-anchor EA real || anchor_rc=$?
 [[ $anchor_rc == 3 ]] || {
-    echo "missing merge anchor must fail parser open (3), got $anchor_rc" >&2; exit 1;
+    echo "missing merge anchor must fail parser open (3), got $anchor_rc" >&2
+    exit 1
 }
-[[ $failed == 0 ]] || { echo 'FAIL: staged candidate matrix' >&2; exit 1; }
+[[ $failed == 0 ]] || {
+    echo 'FAIL: staged candidate matrix' >&2
+    exit 1
+}
 echo 'PASS: real staged UCM parser matrix; no sequences or PCM calls'
