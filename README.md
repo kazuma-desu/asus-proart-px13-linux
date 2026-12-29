@@ -82,7 +82,19 @@ It also had an RT721 power rule and an AMD display setting. Neither is enabled
 by the public package. This release hasn't been tested through reboot or suspend.
 This override relies on ALSA's `codec_default` merge point, not a stable API.
 
-On that hardware, with GCC, pkg-config, Python 3, pacman and ALSA development
+## Tests
+
+On Arch with `base-devel`, `alsa-lib`, `alsa-ucm-conf`, `pipewire` and `jq`,
+run `bash tests/ci.sh` as an unprivileged user from the source tree. Review
+the PKGBUILD first: the test builds it in a temporary directory. It checks
+the speaker switch pairs with libasound, parses the PipeWire mic filter,
+exercises the guard, checks `.SRCINFO` and source hashes, then verifies the
+built archive. It uses checkout files rather than downloading a release.
+
+GitHub Actions runs this suite on pull requests and pushes to `main`.
+It does not access a sound card, install the built package or test wake behavior.
+
+On the actual PX13, with GCC, pkg-config, Python 3, pacman and ALSA development
 files installed, run these from the source tree:
 
 ```sh
