@@ -1,0 +1,81 @@
+# ASUS ProArt PX13 on Linux
+
+For the **HN7306EA (Strix Halo)** with two TAS2783 SoundWire amps, an RT721
+headset codec and an ACP digital microphone. This is a community workaround,
+not an ASUS driver. [Read the troubleshooting story](ARTICLE.md).
+
+| Component | Installed by `asus-proart-px13-compat` 1.1.0 | Evidence |
+| --- | --- | --- |
+| [ALSA routing](ucm/) | Active for the two card names below | Speakers audible on EA |
+| [Mic high-pass filter](examples/60-px13-mic.conf) | Example only | Voice test passed on EA |
+| [RT721 runtime power](examples/rt721-sdw-no-autosuspend.rules) | Example only | Setting observed; benefit not isolated |
+| [AMDGPU panel self refresh](examples/amdgpu-psr.conf) | Example only | Setting observed; wake fix not proven |
+
+**Upgrading from local 1.0.0?** That build installed the RT721 and AMDGPU
+files under `/usr/lib`. A normal upgrade removes those active files. Before
+upgrading, review [the migration notes](MIGRATION.md) if you rely on either.
+
+**Try stock ALSA first.** [Upstream has a TAS2783 profile](https://git.alsa-project.org/?p=alsa-ucm-conf.git;a=blob;f=ucm2/sof-soundwire/tas2783.conf;hb=HEAD).
+If your distribution ships it and HiFi works, skip this package. An installed
+override takes priority over newer defaults. Don't assume a PX13 with a
+different board name, particularly HN7306WV, uses the same wiring.
+
+## Is this the right fix?
+
+```sh
+head /sys/class/dmi/id/board_name /proc/asound/cards /proc/asound/pcm
+pacman -Q alsa-lib alsa-ucm-conf
+pacman -Qlq alsa-ucm-conf | awk '/tas2783/'
+wpctl status
+```
+
+Look for `amd-soundwire`, `SmartAmp` playback device 2 and `acp-dmic-codec`
+capture device 4. If the card or PCMs are missing, investigate kernel and
+firmware support first. This package can't create them.
+
+On Arch-based systems use the `asus-proart-px13-compat` recipe, inspect its
+PKGBUILD and checksums, build as a regular user with `makepkg`, and review the
+transaction before installing the resulting package with pacman. Keep a copy
+of any previous package and overrides. The recipe conflicts with
+`asus-proart-px13-quirks` and `asus-proart-px13-ucm`: replacing either
+also removes its unrelated settings. Review those separately before proceeding.
+Never force file overwrites or bypass dependencies.
+
+Alternatively, the complete routing change is two files. The package places
+[`PX13.conf`](ucm/PX13.conf) under `ucm2/conf.d/amd-soundwire/` using the
+card's exact long name plus `.conf`, and [`Speaker.conf`](ucm/Speaker.conf)
+at `ucm2/sof-soundwire/px13-hn7306ea.conf`. The EA name links to the EAC
+name. Only the EA was tested on physical hardware.
+
+Back up and disable any rule forcing Pro Audio on this card. After logging
+out and back in, select HiFi, the internal speakers and the digital mic.
+Start at low volume. Test left/right, mute, a voice recording, headset
+switching, reboot and suspend separately. The optional [mic filter](examples/60-px13-mic.conf)
+is not installed automatically; see [when to use it](ARTICLE.md#the-microphone).
+
+To roll back, remove `asus-proart-px13-compat` with pacman and log out and back
+in. Restore a previous package only if its dependencies still resolve.
+Remove any manually added mic filter separately. No kernel removal is needed.
+
+## Evidence and limits
+
+The same two UCM files produced audible playback on one HN7306EA running
+CachyOS 7.4.0-6 and ALSA 1.2.16.1 with a local compatibility package.
+It also had an RT721 power rule and an AMD display setting. Neither is enabled
+by the public package. This release hasn't been tested through reboot or suspend.
+This override relies on ALSA's `codec_default` merge point, not a stable API.
+
+On that hardware, with GCC, pkg-config, Python 3, pacman and ALSA development
+files installed, run these from the source tree:
+
+```sh
+bash tests/validate.sh ucm
+bash tests/validate.sh archive /absolute/path/to/package.pkg.tar.zst
+```
+
+The first test stages distribution UCM files and queries real libasound with
+read-only controls. It checks both names, missing speaker controls and a
+broken merge point. It does not run sequences or play audio. The second
+compares package paths, modes, metadata and bytes with this tree.
+
+CC0-1.0. No kernel, firmware or thermal overrides are included.
