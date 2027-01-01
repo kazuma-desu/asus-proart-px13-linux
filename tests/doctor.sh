@@ -7,6 +7,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 sys=$tmp/sys
 proc=$tmp/proc
+alsa_state=$tmp/absent.state
 
 put() {
     mkdir -p "${1%/*}"

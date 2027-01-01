@@ -16,14 +16,14 @@ or a focused report:
 
 | Task | What it observes |
 | --- | --- |
-| `mise run doctor:audio` | SoundWire attachment, package versions, PCM devices, default routes and the example filter's stereo links |
+| `mise run doctor:audio` | SoundWire, live vs saved speaker levels, previous ALSA stop errors, PCM devices, routes and mic links |
 | `mise run doctor:battery` | BAT0 full/design estimate, AC0 state, discharge snapshot, power profile and CPU preference |
 | `mise run doctor:display` | Internal eDP state, driver and AMDGPU debug mask |
 | `mise run doctor:suspend` | Sleep mode, counters, logind lid policy, GL9755 mapping if detected and bounded kernel event counts |
 
 Without mise, pass `audio`, `battery`, `display` or `suspend` to the Bash
 script. It uses sysfs, procfs and installed tools (`pacman`, `systemctl`,
-`powerprofilesctl`, `busctl`, `pactl`, `pw-link`, `journalctl`). Missing
+`powerprofilesctl`, `busctl`, `pactl`, `pw-link`, `amixer`, `journalctl`). Missing
 interfaces yield `?` or a limited report. Check from your desktop session.
 No audio streams are opened, profiles selected, services restarted or
 sleep tests initiated. An exit code of zero means the report ran, not that
@@ -34,6 +34,10 @@ and version fields, measurements, route categories and counts rather than
 hostnames, device addresses, application names or journal text. It doesn't
 upload anything. Omit any sections you don't wish to share. A single report
 can't establish battery wear, physical sound, a failed wake or its cause.
+
+**Audio meters moving but speakers silent?** See the [diagnostic and
+recovery guide](docs/speaker-recovery.md). Recovery and the experimental
+shutdown guard are separate from Doctor. Neither runs automatically.
 
 | Component | Installed by `asus-proart-px13-compat` 1.1.0 | Evidence |
 | --- | --- | --- |

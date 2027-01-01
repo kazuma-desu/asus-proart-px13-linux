@@ -8,6 +8,7 @@ fi
 cd "$(dirname "$0")/.."
 root=$PWD
 bash tests/doctor.sh
+bash tests/speakers.sh
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 

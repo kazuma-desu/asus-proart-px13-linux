@@ -6,6 +6,7 @@ export LC_ALL=C
 shopt -s nullglob
 sys=/sys
 proc=/proc
+alsa_state=/var/lib/alsa/asound.state
 
 probe() {
     timeout 5 "$@" 2>/dev/null
@@ -44,13 +45,72 @@ header() {
         "$kernel" "$(version asus-proart-px13-compat)"
 }
 
+saved_speaker() {
+    local id=$1
+    [[ -r $alsa_state ]] || return 1
+    awk -v name="'tas2783-$id Speaker Volume'" '
+        /^state\./ {card=($1=="state.amdsoundwire"); match_name=0}
+        card && $1 ~ /^control\.[0-9]+$/ {match_name=0; mixer=0}
+        card && $1=="iface" {mixer=($2=="MIXER")}
+        card && $1=="name" {sub(/^[[:space:]]*name[[:space:]]+/, ""); match_name=($0==name)}
+        card && mixer && match_name && $1=="value" {
+            n++; v=$2; valid=(NF==2 && v ~ /^(0|[1-9][0-9]?[0-9]?)$/ && v+0<=200)
+        }
+        END {if (n!=1 || !valid) exit 1; print v}' "$alsa_state"
+}
+
+live_speaker() {
+    local result
+    result=$(probe amixer -D hw:amdsoundwire cget "name=tas2783-$1 Speaker Volume") || return 1
+    awk '/type=INTEGER,.*values=1,min=0,max=200,/ {range=1}
+        /^  : values=(0|[1-9][0-9]?[0-9]?)$/ {n++; sub(/^  : values=/,""); v=$0}
+        END {if (!range || n!=1 || v+0>200) exit 1; print v}' <<<"$result"
+}
+
+speaker_report() {
+    local active=$1 id saved live log
+    printf 'TAS2783 runtime active: %s (live levels sampled only with both active)\n' "$active"
+    for id in 1 2; do
+        saved=$(saved_speaker "$id") || saved='?'
+        live='?'
+        if [[ $active == 2 ]]; then
+            live=$(live_speaker "$id") || live='?'
+        fi
+        printf 'Speaker %s: live=%s saved=%s (raw 0..200)' "$id" "$live" "$saved"
+        if [[ $live == 0 ]]; then printf ' CHECK live minimum'; fi
+        if [[ $saved == 0 ]]; then printf ' CHECK saved minimum'; fi
+        if [[ $live != '?' && $saved != '?' && $live != "$saved" ]]; then printf ' MISMATCH'; fi
+        printf '\n'
+    done
+    # No -n: journalctl reverses grep results with a line limit.
+    if log=$(probe journalctl -b -1 --no-pager -q -o cat \
+        -g 'Stopping Save/Restore Sound Card State|Stopped Save/Restore Sound Card State|tas2783.*ASoC error' \
+        _TRANSPORT=kernel + _PID=1); then
+        awk '/^Stopping Save\/Restore Sound Card State/ {saving=1; amp=spk=complete=0}
+            saving && /slave-tas2783 .*ASoC error \(-16\).*soc_component_read_no_lock/ {
+                if (/0x00800003/) amp++
+                if (/0x0080001[aA]/) spk++
+            }
+            saving && /^Stopped Save\/Restore Sound Card State/ {saving=0; complete=1}
+            END {
+                if (complete) printf "Previous ALSA stop: EBUSY reads amp=%d speaker=%d%s\n",amp,spk,(amp+spk?" CHECK":"")
+                else print "Previous ALSA stop: ? (incomplete or absent)"
+            }' <<<"$log"
+    else
+        echo 'Previous ALSA stop: ? (no visible records)'
+    fi
+}
+
 audio() {
-    local d drivers=0 attached=0 rt='?' control='?' runtime='?' pcm='?' native='?' files sink source links
+    local d drivers=0 attached=0 active=0 rt='?' control='?' runtime='?' pcm='?' native='?' files sink source links
     for d in "$sys"/bus/soundwire/devices/sdw:*; do
         case $(readlink "$d/driver" 2>/dev/null || :) in
         */slave-tas2783)
             ((drivers += 1))
-            if [[ $(field "$d/status" Attached) == Attached ]]; then ((attached += 1)); fi
+            if [[ $(field "$d/status" Attached) == Attached ]]; then
+                ((attached += 1))
+                if [[ $(field "$d/power/runtime_status" active) == active ]]; then ((active += 1)); fi
+            fi
             ;;
         */rt721-sdca)
             rt=$(field "$d/status" 'Attached|Unattached')
@@ -79,6 +139,7 @@ audio() {
         "$(version linux-firmware-ti)" "$(version pipewire)" "$(version wireplumber)"
     printf 'TAS2783 bound/attached: %d/%d | RT721: %s policy=%s runtime=%s\nSpeaker 2 + mic 4: %s\n' \
         "$drivers" "$attached" "$rt" "$control" "$runtime" "$pcm"
+    speaker_report "$active"
     if ! probe systemctl --user is-active --quiet pipewire.service; then
         echo 'PipeWire routes: ? (service inactive or inaccessible)'
         return
